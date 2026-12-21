@@ -37,4 +37,3 @@ The first public release.
   questions left in the helper's folder.
 - Uninstall Tito… in the Tito menu removes the helper and, if you choose, moves Tito's working
   files to the Bin. Deleting Tito also removes its helper within about two minutes.
-- Signed with a Developer ID and notarized by Apple: it opens with a double-click.
