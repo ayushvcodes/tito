@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in Tito doesn't work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: macOS 26.2
+    validations:
+      required: true
+  - type: input
+    id: tito
+    attributes:
+      label: Tito version
+      description: Tito › About Tito
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Who answers
+      options:
+        - Claude (your subscription)
+        - Claude (Anthropic API key)
+        - OpenAI Codex (API key)
+        - OpenRouter (API key)
+        - Gemini CLI (API key)
+        - Antigravity (API key)
+        - Not using answers
+  - type: textarea
+    id: log
+    attributes:
+      label: Helper log
+      description: From the Diagnostics page in Tito's main window, the lines around the problem. Check they hold nothing private first.
+      render: text

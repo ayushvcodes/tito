@@ -1,0 +1,17 @@
+# pnpm's supply-chain settings for this ACP adapter (security review, 8 Dec). It runs with your
+# API key, so every package in pnpm-lock.yaml is pinned with its hash, and:
+# A version must have been public for 3 days (pnpm's default is 1) before it can enter the
+# lockfile: hijacked releases are usually caught and pulled within days. A week refused the
+# adapters pinned on 1-2 Dec when this was set up on 8 Dec.
+minimumReleaseAge: 4320
+# Dependencies' install scripts don't run unless listed under allowBuilds, and an unlisted one
+# stops the install instead of being skipped silently.
+strictDepBuilds: true
+# No dependency may come from a git repo or a tarball URL instead of the registry.
+blockExoticSubdeps: true
+# Refuse a version published with weaker provenance than earlier versions of the same package.
+trustPolicy: no-downgrade
+# OpenCode's install script, denied: it only copies the Mac binary out of
+# opencode-darwin-<arch>, which Tito starts directly instead (bridge/adapters.py).
+allowBuilds:
+  opencode-ai: false

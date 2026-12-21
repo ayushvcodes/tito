@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  helper:
+    name: Helper tests
+    # macOS: the sandbox tests use /usr/bin/sandbox-exec.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the helper tests
+        working-directory: bridge
+        run: python3 -m unittest test_acp test_adapters test_bridge test_pipeline test_removal test_schedule test_tito_git test_workspace
+
+  app:
+    name: App tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the app tests
+        run: ./scripts/test.sh

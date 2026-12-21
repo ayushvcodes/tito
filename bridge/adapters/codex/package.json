@@ -1,0 +1,8 @@
+{
+  "name": "tito-adapter-codex",
+  "private": true,
+  "description": "The ACP adapter Tito's helper starts for this provider. Installed with pnpm from pnpm-lock.yaml into ~/.tito/adapters/codex, only when you choose this provider (see bridge/adapters.py).",
+  "dependencies": {
+    "@agentclientprotocol/codex-acp": "2.13.0"
+  }
+}

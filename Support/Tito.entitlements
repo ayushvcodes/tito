@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sandboxed, and deliberately WITHOUT com.apple.security.network.client:
+	     macOS blocks every outbound connection this app tries to make. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<!-- Saving exports where you choose, and reading the repos folder you pick at setup. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- The folder shared with Tito's helper (~/.tito/shared/), and nothing else in your home.
+	     It can't live in this app's container: macOS refuses the background helper there.
+	     "/.tito" without a slash is the folder itself, not what's in it, so the app can create
+	     it on a new Mac. Until 8 Dec this was all of ~/.tito/, which let the app write the
+	     helper's repo copies and agent homes, files the unsandboxed helper trusts
+	     (security review, 8 Dec). -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/.tito</string>
+		<string>/.tito/shared/</string>
+		<!-- Each meeting as a folder of plain files (transcript.md, its audio), so your other
+		     programs can read them (8 Dec). Tito's AI agents can't: their sandbox denies
+		     Documents. -->
+		<string>/Documents/Tito/</string>
+	</array>
+	<!-- The helper's error output, which launchd writes, shown in Diagnostics. -->
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+	<array>
+		<string>/.tito/helper.err</string>
+	</array>
+</dict>
+</plist>

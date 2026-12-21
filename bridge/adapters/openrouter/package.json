@@ -1,0 +1,12 @@
+{
+  "name": "tito-adapter-openrouter",
+  "private": true,
+  "description": "The ACP adapter Tito's helper starts for this provider. Installed with pnpm from pnpm-lock.yaml into ~/.tito/adapters/openrouter, only when you choose this provider (see bridge/adapters.py).",
+  "dependencies": {
+    "opencode-ai": "1.19.6"
+  },
+  "optionalDependencies": {
+    "opencode-darwin-arm64": "1.19.6",
+    "opencode-darwin-x64": "1.19.6"
+  }
+}

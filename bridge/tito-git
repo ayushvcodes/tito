@@ -1,0 +1,137 @@
+#!/usr/bin/python3
+"""tito-git: the only command Tito's agent may run. Read-only git history, nothing else.
+
+  tito-git [-C <repo>] log|show|diff|blame [args...]
+
+Why it exists: the agent used to be allowed any command starting with "git log", "git show" or
+"git diff", and git's --output flag writes any text to any file (verified 26 Nov). Text the agent
+reads (PR descriptions, transcripts) could ask it to. This wrapper allows four subcommands, only
+inside Tito's private repo copies, and turns off pagers and external diff tools.
+
+Flags are allowed by name, per subcommand; everything else is refused. Until 3 Dec it refused a
+list of bad flags instead, and three `blame` options that read a file you name got through:
+`--cont=<file>` (git's short form of --contents) printed the whole file, `-S <file>` printed every
+line as "bad graft data", `--ignore-revs-file` the first line (security audit, 3 Dec). An allow
+list also refuses options git adds later, and git's own short forms, which aren't on it.
+"""
+import os
+import re
+import sys
+
+COPIES = os.path.realpath(os.environ.get("TITO_COPIES", os.path.expanduser("~/.tito/repos")))
+
+# Flags that take no value, or only a value after "=" (written --flag=value, so the value can
+# never be read as a separate argument).
+HISTORY = {
+    "-p", "--patch", "-s", "--no-patch", "--stat", "--shortstat", "--numstat", "--name-only",
+    "--name-status", "--summary", "--raw", "-w", "--ignore-all-space", "-b", "--ignore-space-change",
+    "--word-diff", "--no-color", "--full-diff", "--relative", "-M", "--find-renames",
+    "--diff-filter=", "--stat=", "--unified=", "--relative=", "--format=", "--pretty=", "--date=",
+    "--abbrev-commit", "--no-abbrev-commit", "--decorate", "--no-decorate", "--source",
+}
+LOG_ONLY = {
+    "--oneline", "--graph", "--first-parent", "--merges", "--no-merges", "--reverse", "--all",
+    "--branches", "--tags", "--follow", "-i", "--regexp-ignore-case", "--all-match", "--invert-grep",
+    "--since=", "--after=", "--until=", "--before=", "--author=", "--committer=", "--grep=",
+    "--max-count=", "--skip=", "--ancestry-path", "--simplify-by-decoration", "--left-right",
+    "--cherry-pick", "--pickaxe-regex",
+}
+BLAME = {
+    "-w", "-e", "--show-email", "-s", "-l", "-t", "-n", "--show-number", "-f", "--show-name",
+    "--porcelain", "--line-porcelain", "--root", "--first-parent", "-M", "--date=", "--abbrev=",
+}
+FLAGS = {"log": HISTORY | LOG_ONLY, "show": HISTORY | LOG_ONLY, "diff": HISTORY, "blame": BLAME}
+# Short flags whose value may be attached (-n5, -L10,20) or the next argument (-n 5). Their
+# values are text git searches for or line numbers, never a file it reads, so they skip the
+# path check. -S is here for log, show and diff (search for text); in blame it reads a file.
+# -U is not here: git takes its value only attached (-U5) and reads a separate next argument
+# as a new option or path, so skipping that argument let `-U --output=<file>` and
+# `-U --no-index <file>` through unchecked (security review, 8 Dec).
+VALUED = {"log": {"-n", "-S", "-G", "-L"}, "show": {"-n", "-S", "-G"},
+          "diff": {"-S", "-G"}, "blame": {"-L"}}
+COUNT = re.compile(r"^-\d+$")  # log -20
+UNIFIED = re.compile(r"^-U\d+$")  # -U5: lines of context, attached only
+
+
+def refuse(why):
+    sys.stderr.write("tito-git: refused: {}\n".format(why))
+    sys.exit(2)
+
+
+def allowed_flag(sub, arg):
+    if arg in FLAGS[sub]:
+        return True
+    name, eq, _ = arg.partition("=")
+    return bool(eq) and name + "=" in FLAGS[sub]
+
+
+def inside(path, root):
+    return path == root or path.startswith(root + os.sep)
+
+
+def check(argv, copies=COPIES):
+    """Returns (repo, subcommand, args) or calls refuse(). Pure, for tests."""
+    args = list(argv)
+    repo = os.getcwd()
+    if args[:1] == ["-C"]:
+        if len(args) < 2:
+            refuse("-C needs a folder")
+        repo = os.path.join(repo, args[1])
+        args = args[2:]
+    real = os.path.realpath(repo)
+    if not inside(real, copies):
+        refuse("only Tito's repo copies can be read ({})".format(copies))
+    # The folder of copies isn't a repo itself, so git would search upward from it and use any
+    # repo above, such as a dotfiles repo in your home folder: `tito-git show HEAD:.ssh/config`
+    # printed that repo's file (security audit, 11 Dec). Name a copy with -C.
+    if real == copies:
+        refuse("name a repo copy with -C <repo>")
+    if not args or args[0] not in FLAGS:
+        refuse("only these are allowed: " + ", ".join(sorted(FLAGS)))
+    sub, rest = args[0], args[1:]
+    takes_value = None
+    after_dashes = False
+    for a in rest:
+        if takes_value:
+            takes_value = None  # a search text or line range, not a path
+            continue
+        if not after_dashes and a == "--":
+            after_dashes = True
+            continue
+        if not after_dashes and a.startswith("-"):
+            if sub in ("log", "show") and COUNT.match(a):
+                continue
+            if sub in ("log", "show", "diff") and UNIFIED.match(a):
+                continue
+            short = a[:2]
+            if short in VALUED[sub]:
+                if len(a) == 2:
+                    takes_value = short
+                continue
+            if not allowed_flag(sub, a):
+                refuse("{} is not allowed with {}. Allowed: {}".format(
+                    a.split("=")[0], sub, " ".join(sorted(FLAGS[sub] | VALUED[sub]))))
+            continue
+        # A revision, a range, rev:path or a path. Anything that names a place outside this
+        # repo copy is refused, whether or not it exists.
+        target = os.path.realpath(os.path.join(real, a.split(":", 1)[-1] if ":" in a and not a.startswith("/") else a))
+        if not inside(target, real):
+            refuse("{} is outside the repo copy".format(a))
+    if takes_value:
+        refuse("{} needs a value".format(takes_value))
+    return real, sub, rest
+
+
+def main():
+    real, sub, rest = check(sys.argv[1:])
+    safety = ["-c", "core.pager=cat", "-c", "diff.external=", "-c", "core.fsmonitor=false",
+              "--no-pager", "-C", real, sub]
+    if sub in ("log", "show", "diff"):
+        safety.append("--no-ext-diff")
+    # And git never looks above the copies for a repo, even from a copy whose .git is missing.
+    env = dict(os.environ, GIT_CEILING_DIRECTORIES=COPIES)
+    os.execvpe("git", ["git"] + safety + rest, env)
+
+
+if __name__ == "__main__":
+    main()

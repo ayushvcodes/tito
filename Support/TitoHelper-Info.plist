@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Built into the TitoHelper executable (__TEXT,__info_plist), so macOS has a name and an
+	     identity of its own (dev.ayvy.Tito.helper). macOS's file-access question and System Settings
+	     name the app around it, Tito (seen 7 Dec). -->
+	<key>CFBundleIdentifier</key>
+	<string>dev.ayvy.Tito.helper</string>
+	<key>CFBundleName</key>
+	<string>Tito Helper</string>
+	<key>CFBundleDisplayName</key>
+	<string>Tito Helper</string>
+</dict>
+</plist>

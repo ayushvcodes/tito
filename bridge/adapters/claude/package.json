@@ -1,0 +1,8 @@
+{
+  "name": "tito-adapter-claude",
+  "private": true,
+  "description": "The ACP adapter Tito's helper starts for this provider. Installed with pnpm from pnpm-lock.yaml into ~/.tito/adapters/claude, only when you choose this provider (see bridge/adapters.py).",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.114.0"
+  }
+}

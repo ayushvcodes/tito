@@ -1,0 +1,8 @@
+{
+  "name": "tito-adapter-gemini",
+  "private": true,
+  "description": "The ACP adapter Tito's helper starts for this provider. Installed with pnpm from pnpm-lock.yaml into ~/.tito/adapters/gemini, only when you choose this provider (see bridge/adapters.py).",
+  "dependencies": {
+    "@google/gemini-cli": "0.72.0"
+  }
+}
